@@ -1,0 +1,52 @@
+name: Release
+
+# Đẩy một tag dạng v1.0.0 lên GitHub là workflow tự build và gắn 4 file vào Release:
+# .zip (mọi hệ điều hành, cần Java 21), .dmg (macOS), .exe (Windows), .deb (Linux).
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    strategy:
+      matrix:
+        # windows-2022 có sẵn WiX 3 mà jpackage cần để tạo .exe
+        os: [macos-latest, windows-2022, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Đóng gói
+        shell: bash
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          [ "$GITHUB_REF_TYPE" = tag ] || V="1.0.0"
+          VERSION="$V" sh package.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.os }}
+          path: dist/*
+
+  release:
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Tạo Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # .zip giống nhau trên cả 3 máy, chỉ giữ một bản
+          gh release create "$GITHUB_REF_NAME" dist/*.zip dist/*.dmg dist/*.exe dist/*.deb \
+            --repo "$GITHUB_REPOSITORY" --title "Dragon Smash Ball Z $GITHUB_REF_NAME" --generate-notes

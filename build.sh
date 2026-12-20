@@ -1,3 +1,4 @@
 #!/bin/sh
-
-find . -name "*.java" -print | xargs javac
+set -eu
+cd "$(dirname "$0")"
+exec ./gradlew check jar

@@ -1,0 +1,30 @@
+plugins { id 'java' }
+repositories { mavenCentral() }
+sourceSets.test.java.srcDirs = ['test']
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+}
+dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
+}
+test {
+    useJUnitPlatform()
+    dependsOn jar
+    inputs.file(jar.archiveFile)
+    systemProperty 'java.awt.headless', 'true'
+    systemProperty "dragon.configDir", file("build/test-config").absolutePath
+}
+processResources {
+    from('res') {
+        into 'res'
+        include '**/*.png', '**/*.jpg', '**/*.gif', '**/*.wav', 'modern/**/*.tsv'
+    }
+}
+jar {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    manifest { attributes 'Main-Class': 'src.main.Main' }
+}
+dependencyLocking { lockAllConfigurations() }

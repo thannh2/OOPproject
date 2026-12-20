@@ -1,1 +1,8 @@
 **/*.class
+
+.gradle/
+build/
+dist/
+.vscode/
+.github/modernize/
+.DS_Store
